@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 /** /radiantitems (/ri): give, create, edit, list, info, setuses, pack, reload, delete. */
 public final class ItemsCommand implements TabExecutor {
 
-    private static final List<String> SUBS = List.of("give", "givefolder", "drop", "show", "browser", "create", "edit", "list", "info", "setuses", "pack", "reload", "delete", "help");
+    private static final List<String> SUBS = List.of("give", "givefolder", "drop", "show", "browser", "recipes", "import", "create", "edit", "list", "info", "setuses", "pack", "reload", "delete", "help");
 
     private final RadiantItems plugin;
 
@@ -53,6 +53,8 @@ public final class ItemsCommand implements TabExecutor {
             case "givefolder" -> giveFolder(sender, label, args);
             case "drop" -> drop(sender, label, args);
             case "show", "browser" -> show(sender, args);
+            case "recipes" -> recipes(sender, args);
+            case "import" -> importHand(sender, label, args);
             case "create" -> create(sender, label, args);
             case "edit" -> edit(sender, label, args);
             case "list" -> list(sender, args);
@@ -79,6 +81,8 @@ public final class ItemsCommand implements TabExecutor {
                 "<yellow>" + l + " givefolder <jugador> <carpeta> [cantidad]</yellow> <gray>dar todos los ítems de una carpeta",
                 "<yellow>" + l + " drop <id> <mundo> <x> <y> <z> [cantidad]</yellow> <gray>soltar el ítem en el suelo",
                 "<yellow>" + l + " show [carpeta]</yellow> <gray>navegador visual de ítems (alias browser)",
+                "<yellow>" + l + " recipes [id]</yellow> <gray>libro de recetas y drops",
+                "<yellow>" + l + " import <id> [carpeta]</yellow> <gray>crear un ítem a partir del que tienes en la mano",
                 "<yellow>" + l + " create <id> [carpeta]</yellow> <gray>crear (en items/<carpeta>/) y abrir el editor",
                 "<yellow>" + l + " edit <id></yellow> <gray>abrir el editor visual",
                 "<yellow>" + l + " list [carpeta]</yellow> <gray>ítems cargados, agrupados por carpeta",
@@ -433,6 +437,73 @@ public final class ItemsCommand implements TabExecutor {
         new dev.privalo.items.gui.BrowserMenu(plugin, player, folder).open();
     }
 
+    private void recipes(CommandSender sender, String[] args) {
+        if (!allowed(sender, "recipes")) {
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            plugin.messages().send(sender, "player-only");
+            return;
+        }
+        dev.privalo.items.gui.RecipeBookMenu book = new dev.privalo.items.gui.RecipeBookMenu(plugin, player);
+        if (args.length > 1) {
+            CustomItem def = plugin.items().get(args[1]);
+            if (def == null || plugin.recipes().of(def.id).isEmpty()) {
+                plugin.messages().send(sender, "no-recipe", "id", args[1]);
+                return;
+            }
+            new dev.privalo.items.gui.RecipeViewMenu(plugin, player, def.id, book).open();
+            return;
+        }
+        book.open();
+    }
+
+    private void importHand(CommandSender sender, String label, String[] args) {
+        if (!allowed(sender, "import")) {
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            plugin.messages().send(sender, "player-only");
+            return;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(Text.parse("<red>Uso: /" + label + " import <id> [carpeta]"));
+            return;
+        }
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (hand.getType().isAir()) {
+            plugin.messages().send(sender, "import-empty-hand");
+            return;
+        }
+        String id = args[1].toLowerCase(Locale.ROOT);
+        if (!ItemLoader.ID.matcher(id).matches()) {
+            plugin.messages().send(sender, "invalid-id");
+            return;
+        }
+        if (plugin.items().exists(id)) {
+            plugin.messages().send(sender, "already-exists", "id", id);
+            return;
+        }
+        List<String> notes = new ArrayList<>();
+        CustomItem def = dev.privalo.items.item.ItemImporter.fromStack(id, hand, plugin.items(), notes);
+        def.category = args.length > 2 ? dev.privalo.items.item.ItemRegistry.cleanCategory(args[2]) : "imported";
+        for (String unknown : dev.privalo.items.item.ItemImporter.unknownAttributes(def)) {
+            notes.add("atributo desconocido en este servidor: " + unknown);
+        }
+        try {
+            plugin.items().add(def);
+        } catch (IOException ex) {
+            sender.sendMessage(Text.parse("<red>No se pudo guardar: " + ex.getMessage()));
+            return;
+        }
+        plugin.onItemEdited(def);
+        String path = "items/" + (def.category.isEmpty() ? "" : def.category + "/") + id + ".yml";
+        plugin.messages().send(sender, "imported", "id", id, "path", path);
+        for (String note : notes) {
+            sender.sendMessage(Text.parse("<dark_gray>  · <gray>" + note));
+        }
+    }
+
     private void delete(CommandSender sender, String label, String[] args) {
         if (!allowed(sender, "delete")) {
             return;
@@ -471,6 +542,23 @@ public final class ItemsCommand implements TabExecutor {
                         options.addAll(plugin.items().ids());
                     } else if (args.length == 4) {
                         options.addAll(List.of("1", "16", "64"));
+                    }
+                }
+                case "recipes" -> {
+                    if (args.length == 2) {
+                        for (CustomItem def : plugin.items().all()) {
+                            if (!plugin.recipes().of(def.id).isEmpty()) {
+                                options.add(def.id);
+                            }
+                        }
+                    }
+                }
+                case "import" -> {
+                    if (args.length == 2) {
+                        options.add("<id>");
+                    } else if (args.length == 3) {
+                        options.add("imported");
+                        options.addAll(plugin.items().categories());
                     }
                 }
                 case "givefolder" -> {

@@ -22,6 +22,8 @@ permissions:
       radiantitems.command.givefolder: true
       radiantitems.command.drop: true
       radiantitems.command.show: true
+      radiantitems.command.recipes: true
+      radiantitems.command.import: true
       radiantitems.command.create: true
       radiantitems.command.edit: true
       radiantitems.command.list: true
@@ -37,6 +39,12 @@ permissions:
   radiantitems.command.givefolder:
     default: op
   radiantitems.command.drop:
+    default: op
+  radiantitems.command.recipes:
+    description: Libro de recetas /ri recipes
+    default: true
+  radiantitems.command.import:
+    description: Importar el ítem de la mano /ri import
     default: op
   radiantitems.command.show:
     description: Navegador visual /ri show (dar ítems requiere radiantitems.command.give)

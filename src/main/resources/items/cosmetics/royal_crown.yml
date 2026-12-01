@@ -4,6 +4,7 @@ material: GOLDEN_HELMET
 name: "<gradient:#FB923C:#F97316><b>Corona Real</b></gradient>"
 lore:
   - "<white>Equipada: aura dorada sobre tu cabeza."
+  - "<#FB923C>Set Regalía Ámbar <white>%set_pieces%/%set_size%</white> <dark_gray>(2: Velocidad · 3: Resistencia · 4: Fuego)"
 glow: true
 unbreakable: true
 flags: [HIDE_UNBREAKABLE, HIDE_ATTRIBUTES, HIDE_ENCHANTS]
@@ -14,3 +15,13 @@ activators:
     interval: 20
     actions:
       - "PARTICLE: WAX_ON 3 0.3 0"
+recipes:
+  forge:
+    type: shaped
+    shape: ["GDG", "GGG"]
+    ingredients: { G: GOLD_INGOT, D: DIAMOND }
+set: amber_regalia
+set-bonuses:
+  2: ["EFFECT: SPEED 60 0 hide"]
+  3: ["EFFECT: RESISTANCE 60 0 hide"]
+  4: ["EFFECT: FIRE_RESISTANCE 60 0 hide", "PARTICLE_CIRCLE: DUST 0.8 12 #F97316"]

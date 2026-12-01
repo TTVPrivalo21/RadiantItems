@@ -14,3 +14,9 @@ activators:
     actions:
       - "FEED: 6 4"
       - "SOUND: entity.generic.eat 1 1"
+recipes:
+  smoke:
+    type: smoking
+    input: HAY_BLOCK
+    experience: 0.5
+    cook-time: 300

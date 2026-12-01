@@ -59,6 +59,15 @@ public final class CustomItem {
 
     public final List<Activator> activators = new ArrayList<>();
 
+    /** Crafting / smelting recipes that produce this item (empty = not craftable). */
+    public final List<RecipeDef> recipes = new ArrayList<>();
+    /** Natural drops (mobs, blocks, fishing); null = none. */
+    public DropsDef drops;
+    /** Equipment set this item belongs to (null = none). */
+    public String set;
+    /** Bonus actions per number of equipped pieces of the set (2 → [...], 4 → [...]). */
+    public final Map<Integer, List<String>> setBonuses = new java.util.TreeMap<>();
+
     /** Hash of the serialized definition; stored on stacks so outdated copies get rebuilt. */
     public int revision;
 

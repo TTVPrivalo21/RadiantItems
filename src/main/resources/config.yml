@@ -9,6 +9,16 @@ items:
   # Extrae el catálogo de 100 ítems por defecto (items/<categoria>/*.yml) si items/ está vacía.
   generate-defaults: true
 
+# Recetas "recipes:" de los ítems (mesa de trabajo, horno, alto horno, ahumador).
+recipes:
+  enabled: true
+  # Desbloquea las recetas en el libro de recetas vanilla al entrar (respeta el permiso de cada receta)
+  discover-on-join: true
+
+# Sets de equipo ("set:" + "set-bonuses:"): cada cuántos ticks se aplican las bonificaciones.
+sets:
+  interval-ticks: 40
+
 # Permiso por ítem ("permission:" en el YAML del ítem). Quien tenga este nodo se lo salta.
 permissions:
   bypass-item-permission: radiantitems.bypass.permission
@@ -46,6 +56,10 @@ format:
   cooldown-ready: "<green>Listo</green>"
   cooldown: "<yellow>%time%s</yellow>"
   no-owner: "<gray>Nadie</gray>"
+  # Barra de progreso de %uses_bar% y %bar_<variable>_<máximo>%
+  bar-length: 10
+  bar-filled: "<#F97316>■"
+  bar-empty: "<dark_gray>■"
 
 # Pico/acción MINE_AREA
 mine-area:
@@ -124,6 +138,12 @@ messages:
   store-blocked: "<red>Este ítem no se puede guardar en contenedores."
   pickup-blocked: "<red>Este ítem está vinculado a <white>%owner%</white>."
   update-available: "<#FB923C>⬆ Nueva versión de RadiantItems: <white>%installed%</white> <dark_gray>→</dark_gray> <#F97316><b>%latest%</b></#F97316> <dark_gray>(%source%)</dark_gray> <click:open_url:'%url%'><hover:show_text:'<#FB923C>Abrir %url%'><#F97316><u>[Descargar]</u></#F97316></hover></click>"
+  no-recipe: "<red>El ítem <white>%id%</white> no tiene recetas."
+  import-empty-hand: "<red>Sostén en la mano el ítem que quieres importar."
+  imported: "<#FB923C>Importado como <white>%id%</white> en <white>%path%</white>. Edítalo con <#F97316>/ri edit %id%</#F97316>."
+  set-bonus: "<#FB923C>✦ Set <white>%set%</white>: <#F97316>%pieces%/%total%</#F97316> piezas — bonificación activa."
+  set-bonus-lost: "<gray>✦ Has perdido la bonificación del set <white>%set%</white>."
+  fishing-catch: "<#F97316>🎣 ¡Has pescado algo especial!"
   list-header: "<#FB923C>Ítems cargados (<white>%count%</white>)<gray>%filter%<#FB923C>:"
   list-category: "<#F97316>▸ %category% <dark_gray>(%count%)"
   list-categories: "<gray>Categorías: <white>%categories%"

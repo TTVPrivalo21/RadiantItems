@@ -13,3 +13,8 @@ activators:
       - "HEAL: 4"
       - "FEED: 2 2"
       - "EFFECT: LUCK 1200 0"
+recipes:
+  bake:
+    type: shapeless
+    ingredients: [COOKIE, GOLD_NUGGET, GOLD_NUGGET]
+    amount: 2

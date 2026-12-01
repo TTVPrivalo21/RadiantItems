@@ -23,3 +23,6 @@ activators:
     actions:
       - "ACTIONBAR: <#F97316>¡Has encontrado una moneda de la suerte!"
       - "SOUND: entity.experience_orb.pickup 1 1.4"
+drops:
+  entities: { PIGLIN: 2.0, ZOMBIFIED_PIGLIN: 1.0 }
+  amount: "1-2"

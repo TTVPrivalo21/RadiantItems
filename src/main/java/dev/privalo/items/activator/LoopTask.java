@@ -111,7 +111,7 @@ public final class LoopTask implements Runnable {
                             a -> slotMatches(a.slot, slot) && ticks % roundUp(a.interval) < period);
                 }
             }
-            if (refreshLore && def.loreUses("%cooldown%")) {
+            if (refreshLore && (def.loreUses("%cooldown%") || def.loreUses("%set_pieces%"))) {
                 ItemStack current = inv.getItem(slot);
                 if (current != null && id.equals(ItemData.id(current))) {
                     ItemMeta meta = current.getItemMeta();

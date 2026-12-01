@@ -16,3 +16,9 @@ activators:
       - "EFFECT: ABSORPTION 1200 2"
       - "EFFECT: RESISTANCE 400 0"
       - "PARTICLE: TOTEM_OF_UNDYING 30 0.5 0.2"
+recipes:
+  infuse:
+    type: furnace
+    input: GOLDEN_APPLE
+    experience: 2.0
+    cook-time: 400

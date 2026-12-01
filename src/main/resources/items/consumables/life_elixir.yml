@@ -15,3 +15,7 @@ activators:
       - "EFFECT: REGENERATION 200 1"
       - "PARTICLE: HEART 8 0.5 0"
       - "SOUND: entity.generic.drink 1 1.1"
+recipes:
+  brew:
+    type: shapeless
+    ingredients: [GLISTERING_MELON_SLICE, GOLDEN_CARROT, GLASS_BOTTLE]

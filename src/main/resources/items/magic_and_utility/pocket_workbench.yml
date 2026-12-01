@@ -17,3 +17,7 @@ activators:
     click: AIR
     actions:
       - "OPEN: stonecutter"
+recipes:
+  craft:
+    type: shapeless
+    ingredients: [CRAFTING_TABLE, LEATHER, STRING]

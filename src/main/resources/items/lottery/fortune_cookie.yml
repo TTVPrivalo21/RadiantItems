@@ -11,3 +11,5 @@ activators:
     actions:
       - "FEED: 2 1"
       - "LOOT: 40=MESSAGE: <#FB923C>«Hoy picarás diamantes.» ;; 30=MESSAGE: <#FB923C>«Un creeper te observa.» && GIVE_ITEM: GUNPOWDER 2 ;; 20=MESSAGE: <#FB923C>«El oro llama al oro.» && GIVE_ITEM: GOLD_NUGGET 9 ;; 10=MESSAGE: <#F97316>«La fortuna sonríe.» && GIVE_ITEM: EMERALD 3"
+drops:
+  fishing: 1.5

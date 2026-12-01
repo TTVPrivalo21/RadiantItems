@@ -54,6 +54,9 @@ public final class RadiantItems extends JavaPlugin {
     private ChatInput chat;
     private PackService pack;
     private dev.privalo.items.update.UpdateChecker updates;
+    private dev.privalo.items.recipe.RecipeManager recipes;
+    private dev.privalo.items.listener.DropListener drops;
+    private dev.privalo.items.activator.SetManager sets;
     private BukkitTask watcher;
     private final java.util.Map<java.util.UUID, Long> pickupNotices = new java.util.HashMap<>();
 
@@ -74,9 +77,13 @@ public final class RadiantItems extends JavaPlugin {
         chat = new ChatInput(this);
         pack = new PackService(this);
         updates = new dev.privalo.items.update.UpdateChecker(this);
+        recipes = new dev.privalo.items.recipe.RecipeManager(this);
+        drops = new dev.privalo.items.listener.DropListener(this);
+        sets = new dev.privalo.items.activator.SetManager(this);
 
         int count = items.loadAll();
         getLogger().info(count + " ítems cargados.");
+        reindex(true);
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(triggers, this);
@@ -85,6 +92,8 @@ public final class RadiantItems extends JavaPlugin {
         pm.registerEvents(chat, this);
         pm.registerEvents(pack, this);
         pm.registerEvents(updates, this);
+        pm.registerEvents(recipes, this);
+        pm.registerEvents(drops, this);
 
         PluginCommand command = getCommand("radiantitems");
         if (command != null) {
@@ -96,6 +105,7 @@ public final class RadiantItems extends JavaPlugin {
         // soft dependencies may enable after us
         Bukkit.getScheduler().runTask(this, hooks::load);
         loop.start();
+        sets.start();
         pack.startHttp();
         if (pack.enabled()) {
             pack.rebuild();
@@ -108,6 +118,12 @@ public final class RadiantItems extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (sets != null) {
+            sets.stop();
+        }
+        if (recipes != null) {
+            recipes.clear();
+        }
         if (watcher != null) {
             watcher.cancel();
         }
@@ -130,7 +146,9 @@ public final class RadiantItems extends JavaPlugin {
         messages.load(getConfig());
         hooks.load();
         int count = items.loadAll();
+        reindex(true);
         loop.start();
+        sets.start();
         pack.startHttp();
         pack.rebuildAndSendIfChanged();
         startWatcher();
@@ -141,6 +159,7 @@ public final class RadiantItems extends JavaPlugin {
 
     /** After the editor saves an item: refresh online copies and the pack (resent only if it changed). */
     public void onItemEdited(CustomItem def) {
+        reindex(false);
         Bukkit.getOnlinePlayers().forEach(loop::updateOutdated);
         if (pack.enabled() && (def.texture != null || pack.current() != null)) {
             pack.rebuildAndSendIfChanged();
@@ -161,6 +180,7 @@ public final class RadiantItems extends JavaPlugin {
             if (itemsChanged) {
                 int count = items.loadAll();
                 getLogger().info("Cambios detectados en items/: " + count + " ítems recargados.");
+                reindex(false);
                 Bukkit.getOnlinePlayers().forEach(loop::updateOutdated);
             }
             if (pack.enabled() && (itemsChanged || pack.texturesChanged()) && !pack.building()) {
@@ -343,6 +363,28 @@ public final class RadiantItems extends JavaPlugin {
 
     public PackService pack() {
         return pack;
+    }
+
+    /** Rebuilds recipes, natural drops and equipment sets from the loaded items. */
+    public void reindex(boolean log) {
+        int recipeCount = recipes.reload();
+        int dropCount = drops.rebuild();
+        int setCount = sets.rebuild();
+        if (log) {
+            getLogger().info(recipeCount + " recetas, " + dropCount + " drops naturales y " + setCount + " sets registrados.");
+        }
+    }
+
+    public dev.privalo.items.recipe.RecipeManager recipes() {
+        return recipes;
+    }
+
+    public dev.privalo.items.listener.DropListener drops() {
+        return drops;
+    }
+
+    public dev.privalo.items.activator.SetManager sets() {
+        return sets;
     }
 
     public dev.privalo.items.update.UpdateChecker updates() {

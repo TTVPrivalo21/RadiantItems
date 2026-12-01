@@ -15,3 +15,8 @@ activators:
     actions:
       - "BUILD_LINE: 8"
       - "ACTIONBAR: <#F97316>🧱 Colocados: <white>%placed%"
+recipes:
+  craft:
+    type: shaped
+    shape: [" B", " S", "S "]
+    ingredients: { B: BRICKS, S: BLAZE_ROD }

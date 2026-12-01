@@ -7,6 +7,7 @@ lore:
   - ""
   - "<#FB923C>❤</#FB923C> <white>Roba el <#F97316>25%</#F97316> del daño"
   - "<#FB923C>☠</#FB923C> <white>Bajas: <#F97316>%kills%</#F97316>"
+  - "<white>Sed de sangre: %bar_kills_25%"
   - "<#FB923C>✦</#FB923C> <white>Sed de sangre con <#F97316>25+</#F97316> bajas"
   - "<dark_gray>Vinculada a: %owner%"
 texture: vampiric_sword

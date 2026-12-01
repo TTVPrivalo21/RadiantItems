@@ -57,6 +57,9 @@ public final class ItemListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onCraft(PrepareItemCraftEvent event) {
+        if (plugin.recipes().isOwn(event.getRecipe())) {
+            return;
+        }
         for (ItemStack stack : event.getInventory().getMatrix()) {
             CustomItem def = def(stack);
             if (def != null && !def.canCraft) {
@@ -68,6 +71,9 @@ public final class ItemListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSmelt(FurnaceSmeltEvent event) {
+        if (event.getRecipe() != null && plugin.recipes().isOwn(event.getRecipe())) {
+            return;
+        }
         CustomItem def = def(event.getSource());
         if (def != null && !def.canSmelt) {
             event.setCancelled(true);
@@ -367,5 +373,6 @@ public final class ItemListener implements Listener {
         plugin.triggers().forget(id);
         plugin.chat().cancel(event.getPlayer());
         plugin.forgetPickupNotice(id);
+        plugin.sets().forget(id);
     }
 }

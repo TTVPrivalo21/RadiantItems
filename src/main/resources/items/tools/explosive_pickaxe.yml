@@ -22,3 +22,8 @@ activators:
       - "VARIABLE: mined + %broken%"
       - "@block PARTICLE: EXPLOSION 1 0 0"
       - "@block SOUND: entity.generic.explode 0.4 1.6"
+recipes:
+  forge:
+    type: shaped
+    shape: ["TTT", " P ", " B "]
+    ingredients: { T: TNT, P: DIAMOND_PICKAXE, B: BLAZE_ROD }

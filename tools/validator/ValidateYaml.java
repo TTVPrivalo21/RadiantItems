@@ -43,6 +43,18 @@ public class ValidateYaml {
     static List<CustomItem> defs = new ArrayList<>();
     static Map<String, Integer> perFolder = new TreeMap<>();
 
+    static Map<String, String> recipeSignatures = new java.util.HashMap<>();
+    static Map<String, List<String>> setMembers = new TreeMap<>();
+    static Map<String, java.util.TreeSet<Integer>> setBonusTiers = new TreeMap<>();
+    static int recipeCount;
+    static int dropCount;
+
+    static Map<String, Integer> count(List<String> tokens) {
+        Map<String, Integer> out = new java.util.HashMap<>();
+        tokens.forEach(t -> out.merge(String.valueOf(t), 1, Integer::sum));
+        return out;
+    }
+
     public static void main(String[] args) throws Exception {
         File res = new File(args[0]);
         for (String name : new String[]{"config.yml", "plugin.yml"}) {
@@ -83,6 +95,18 @@ public class ValidateYaml {
         for (CustomItem def : defs) {
             checkReferences(def);
         }
+        setMembers.forEach((set, members) -> {
+            java.util.TreeSet<Integer> tiers = setBonusTiers.get(set);
+            if (members.size() < 2) {
+                errors.add("set '" + set + "': solo tiene una pieza (" + members + ")");
+            }
+            if (tiers == null || tiers.isEmpty()) {
+                errors.add("set '" + set + "': ninguna pieza define set-bonuses");
+            } else if (tiers.last() > members.size()) {
+                errors.add("set '" + set + "': bonificación de " + tiers.last() + " piezas pero el set solo tiene " + members.size());
+            }
+        });
+        System.out.println("    recetas: " + recipeCount + " · ítems con drops: " + dropCount + " · sets: " + setMembers.keySet());
         YamlConfiguration cfg = new YamlConfiguration();
         cfg.load(new File(res, "config.yml"));
         for (String key : args[1].split(",")) {
@@ -137,8 +161,30 @@ public class ValidateYaml {
             if (!Set.of("id", "material", "name", "lore", "texture", "model", "custom-model-data", "item-model", "glow",
                     "enchantments", "flags", "unbreakable", "attributes", "color", "skull-texture", "max-stack", "max-uses",
                     "break-on-empty", "recharge", "variables", "restrictions", "activators", "permission",
-                    "no-permission-message").contains(key)) {
+                    "no-permission-message", "recipes", "drops", "set", "set-bonuses").contains(key)) {
                 errors.add(label + ": clave desconocida '" + key + "'");
+            }
+        }
+        ConfigurationSection recipeSection = s.getConfigurationSection("recipes");
+        if (recipeSection != null) {
+            for (String key : recipeSection.getKeys(false)) {
+                ConfigurationSection r = recipeSection.getConfigurationSection(key);
+                if (r == null) {
+                    continue;
+                }
+                for (String k : r.getKeys(false)) {
+                    if (!Set.of("type", "shape", "ingredients", "input", "amount", "experience", "cook-time", "permission").contains(k)) {
+                        errors.add(label + ": receta '" + key + "' clave desconocida '" + k + "'");
+                    }
+                }
+            }
+        }
+        ConfigurationSection dropSection = s.getConfigurationSection("drops");
+        if (dropSection != null) {
+            for (String k : dropSection.getKeys(false)) {
+                if (!Set.of("entities", "blocks", "fishing", "amount", "looting", "bonus-per-level", "player-kill-only", "message").contains(k)) {
+                    errors.add(label + ": drops clave desconocida '" + k + "'");
+                }
             }
         }
         ConfigurationSection restrictions = s.getConfigurationSection("restrictions");
@@ -189,6 +235,48 @@ public class ValidateYaml {
 
     static void checkReferences(CustomItem def) {
         String label = def.source.getPath();
+        for (dev.privalo.items.item.RecipeDef recipe : def.recipes) {
+            for (String token : recipe.tokens()) {
+                if (token == null) {
+                    errors.add(label + ": receta '" + recipe.key + "' con ingrediente vacío");
+                } else if (token.startsWith("ri:")) {
+                    if (!idToFile.containsKey(token.substring(3))) {
+                        errors.add(label + ": receta '" + recipe.key + "' usa " + token + ", que no existe");
+                    } else if (token.substring(3).equals(def.id)) {
+                        errors.add(label + ": receta '" + recipe.key + "' se usa a sí misma como ingrediente");
+                    }
+                } else {
+                    Material m = Material.matchMaterial(token);
+                    if (m == null || m.name().endsWith("AIR")) {
+                        errors.add(label + ": receta '" + recipe.key + "' material desconocido " + token);
+                    }
+                }
+            }
+            String signature = recipe.type + ":" + (recipe.type == dev.privalo.items.item.RecipeDef.Type.SHAPED
+                    ? String.join("/", recipe.shape) + recipe.keys
+                    : new java.util.TreeMap<>(count(recipe.tokens())).toString());
+            String other = recipeSignatures.putIfAbsent(signature, def.id + "#" + recipe.key);
+            if (other != null) {
+                errors.add(label + ": la receta '" + recipe.key + "' es idéntica a la de " + other);
+            }
+            recipeCount++;
+        }
+        if (def.drops != null) {
+            dropCount++;
+        }
+        for (java.util.Map.Entry<Integer, List<String>> tier : def.setBonuses.entrySet()) {
+            for (String line : tier.getValue()) {
+                try {
+                    checkAction(label + " [set-bonuses." + tier.getKey() + "]", Action.parse(line));
+                } catch (IllegalArgumentException ex) {
+                    errors.add(label + ": set-bonuses." + tier.getKey() + ": " + ex.getMessage());
+                }
+            }
+        }
+        if (def.set != null) {
+            setMembers.computeIfAbsent(def.set, k -> new ArrayList<>()).add(def.id);
+            setBonusTiers.computeIfAbsent(def.set, k -> new java.util.TreeSet<>()).addAll(def.setBonuses.keySet());
+        }
         for (Activator a : def.activators) {
             for (Condition c : a.parsedConditions()) {
                 if (c.type() == Condition.Type.ITEM) {

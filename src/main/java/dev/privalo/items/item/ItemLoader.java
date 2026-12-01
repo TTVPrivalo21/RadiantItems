@@ -113,6 +113,63 @@ public final class ItemLoader {
         def.keepOnDeath = rs.getBoolean("keep-on-death", false);
         def.soulbound = rs.getBoolean("soulbound", false);
 
+        ConfigurationSection recipeSection = s.getConfigurationSection("recipes");
+        if (recipeSection != null) {
+            for (String key : recipeSection.getKeys(false)) {
+                ConfigurationSection rs2 = recipeSection.getConfigurationSection(key);
+                if (rs2 == null) {
+                    errors.add("recipes." + key + " no es una sección");
+                    continue;
+                }
+                RecipeDef recipe = RecipeDef.read(key.toLowerCase(Locale.ROOT), rs2, errors);
+                if (recipe != null) {
+                    def.recipes.add(recipe);
+                }
+            }
+        }
+        ConfigurationSection dropSection = s.getConfigurationSection("drops");
+        if (dropSection != null) {
+            DropsDef drops = DropsDef.read(dropSection, errors);
+            def.drops = drops.empty() ? null : drops;
+        }
+        String setName = blankToNull(s.getString("set"));
+        if (setName != null) {
+            setName = setName.toLowerCase(Locale.ROOT);
+            if (!ID.matcher(setName).matches()) {
+                errors.add("set '" + setName + "' solo admite a-z 0-9 _ -");
+            } else {
+                def.set = setName;
+            }
+        }
+        ConfigurationSection bonusSection = s.getConfigurationSection("set-bonuses");
+        if (bonusSection != null) {
+            if (def.set == null) {
+                errors.add("set-bonuses sin set: (se ignora)");
+            } else {
+                for (String k : bonusSection.getKeys(false)) {
+                    int pieces;
+                    try {
+                        pieces = Integer.parseInt(k.trim());
+                    } catch (NumberFormatException ex) {
+                        errors.add("set-bonuses: la clave '" + k + "' debe ser un número de piezas (1-6)");
+                        continue;
+                    }
+                    if (pieces < 1 || pieces > 6) {
+                        errors.add("set-bonuses: " + pieces + " piezas fuera de rango (1-6)");
+                        continue;
+                    }
+                    List<String> actions = bonusSection.getStringList(k);
+                    for (String line : actions) {
+                        try {
+                            dev.privalo.items.action.Action.parse(line);
+                        } catch (IllegalArgumentException ex) {
+                            errors.add("set-bonuses." + k + ": " + ex.getMessage());
+                        }
+                    }
+                    def.setBonuses.put(pieces, new ArrayList<>(actions));
+                }
+            }
+        }
         ConfigurationSection acts = s.getConfigurationSection("activators");
         if (acts != null) {
             for (String key : acts.getKeys(false)) {
@@ -198,6 +255,22 @@ public final class ItemLoader {
         r.set("can-store", def.canStore);
         r.set("keep-on-death", def.keepOnDeath);
         r.set("soulbound", def.soulbound);
+        if (!def.recipes.isEmpty()) {
+            ConfigurationSection rec = s.createSection("recipes");
+            for (RecipeDef recipe : def.recipes) {
+                recipe.write(rec.createSection(recipe.key));
+            }
+        }
+        if (def.drops != null) {
+            def.drops.write(s.createSection("drops"));
+        }
+        if (def.set != null) {
+            s.set("set", def.set);
+            if (!def.setBonuses.isEmpty()) {
+                ConfigurationSection bonus = s.createSection("set-bonuses");
+                def.setBonuses.forEach((pieces, actions) -> bonus.set(String.valueOf(pieces), new ArrayList<>(actions)));
+            }
+        }
         ConfigurationSection acts = s.createSection("activators");
         for (Activator a : def.activators) {
             a.write(acts.createSection(a.key));

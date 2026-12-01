@@ -99,6 +99,22 @@ public final class ItemFactory {
         return stack;
     }
 
+    /**
+     * Display-only copy for GUIs (recipe book): same look, but without the signed id/UUID, so it is not
+     * a working custom item even if a creative player clones it.
+     */
+    public ItemStack display(CustomItem def, int amount) {
+        ItemStack stack = create(def, amount);
+        ItemMeta meta = stack.getItemMeta();
+        PersistentDataContainer pdc = meta.getPersistentDataContainer();
+        pdc.remove(ItemData.ID);
+        pdc.remove(ItemData.SIG);
+        pdc.remove(ItemData.UUID_KEY);
+        pdc.remove(ItemData.REV);
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
     /** New stack with the current definition, keeping UUID, uses, variables, owner and durability. */
     public ItemStack rebuild(ItemStack old, CustomItem def) {
         ItemMeta oldMeta = old.getItemMeta();
@@ -225,6 +241,23 @@ public final class ItemFactory {
         return String.valueOf(ItemData.uses(meta.getPersistentDataContainer(), def.maxUses));
     }
 
+    private static final java.util.regex.Pattern BAR = java.util.regex.Pattern.compile("%bar_([a-z0-9_.-]+?)_(\\d+(?:\\.\\d+)?)%");
+
+    /** Progress bar using format.bar-* from config.yml (value clamped to 0..max). */
+    public String bar(double value, double max) {
+        org.bukkit.configuration.file.FileConfiguration config = plugin.getConfig();
+        int length = Math.max(1, Math.min(40, config.getInt("format.bar-length", 10)));
+        String filled = config.getString("format.bar-filled", "<#F97316>■");
+        String empty = config.getString("format.bar-empty", "<dark_gray>■");
+        double ratio = max <= 0 ? 0 : Math.max(0, Math.min(1, value / max));
+        int full = (int) Math.round(ratio * length);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < length; i++) {
+            sb.append(i < full ? filled : empty);
+        }
+        return sb.append("<reset>").toString();
+    }
+
     public String placeholders(CustomItem def, ItemMeta meta, Player holder, String text) {
         if (text == null || text.indexOf('%') < 0) {
             return text;
@@ -243,6 +276,27 @@ public final class ItemFactory {
             out = out.replace("%cooldown%", left <= 0
                     ? plugin.getConfig().getString("format.cooldown-ready", "Listo")
                     : Messages.apply(plugin.getConfig().getString("format.cooldown", "%time%s"), "time", String.format(Locale.ROOT, "%.1f", left)));
+        }
+        if (out.contains("%uses_bar%")) {
+            int uses = def.maxUses > 0 ? ItemData.uses(pdc, def.maxUses) : 1;
+            out = out.replace("%uses_bar%", bar(uses, def.maxUses > 0 ? def.maxUses : 1));
+        }
+        if (out.contains("%bar_")) {
+            java.util.regex.Matcher m = BAR.matcher(out);
+            StringBuilder sb = new StringBuilder();
+            Map<String, String> vars = ItemData.effectiveVars(def, meta);
+            while (m.find()) {
+                double value = Expr.num(vars.getOrDefault(ItemData.cleanVar(m.group(1)), "0"), 0);
+                m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(bar(value, Double.parseDouble(m.group(2)))));
+            }
+            m.appendTail(sb);
+            out = sb.toString();
+        }
+        if (out.contains("%set")) {
+            out = out.replace("%set%", def.set == null ? "" : def.set)
+                    .replace("%set_pieces%", def.set == null || holder == null ? "0" : String.valueOf(plugin.sets().pieces(holder, def.set)))
+                    .replace("%set_size%", def.set == null || plugin.sets().sets().get(def.set) == null ? "0"
+                            : String.valueOf(plugin.sets().sets().get(def.set).members().size()));
         }
         if (out.contains("%player%")) {
             out = out.replace("%player%", holder == null ? "" : holder.getName());

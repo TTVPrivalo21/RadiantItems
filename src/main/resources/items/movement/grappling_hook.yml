@@ -34,3 +34,8 @@ activators:
       - "NO_FALL: 80"
     messages:
       mode: actionbar
+recipes:
+  craft:
+    type: shaped
+    shape: [" I ", "ISI", " R "]
+    ingredients: { I: IRON_INGOT, S: STRING, R: FISHING_ROD }

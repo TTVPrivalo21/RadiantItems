@@ -5,6 +5,7 @@ name: "<gradient:#FB923C:#F97316><b>Peto del Ocaso</b></gradient>"
 color: "#FB923C"
 lore:
   - "<white>Equipado: aura de corazones al agacharte."
+  - "<#FB923C>Set Regalía Ámbar <white>%set_pieces%/%set_size%</white> <dark_gray>(2: Velocidad · 3: Resistencia · 4: Fuego)"
 flags: [HIDE_DYE]
 attributes:
   - "ARMOR: 4 chest"
@@ -16,3 +17,4 @@ activators:
     cooldown-message: false
     actions:
       - "PARTICLE_CIRCLE: HEART 1 8"
+set: amber_regalia

@@ -11,3 +11,6 @@ activators:
     actions:
       - "LOOT: 35=GIVE_ITEM: COAL 24 ;; 25=GIVE_ITEM: RAW_IRON 12 ;; 20=GIVE_ITEM: RAW_COPPER 24 ;; 12=GIVE_ITEM: RAW_GOLD 8 ;; 6=GIVE_ITEM: LAPIS_LAZULI 16 ;; 2=GIVE_ITEM: DIAMOND 3"
       - "SOUND: block.stone.break 1 0.8"
+drops:
+  blocks: { DIAMOND_ORE: 3.0, DEEPSLATE_DIAMOND_ORE: 3.0, ANCIENT_DEBRIS: 8.0 }
+  message: "<#F97316>⛏ ¡Un saco del minero entre las piedras!"

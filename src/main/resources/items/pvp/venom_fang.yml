@@ -5,6 +5,7 @@ name: "<gradient:#FB923C:#F97316><b>Colmillo Venenoso</b></gradient>"
 lore:
   - "<white>35% de envenenar al objetivo."
   - "<white>Usos: <#F97316>%uses%</#F97316>/<white>%max_uses%"
+  - "%uses_bar%"
   - "<dark_gray>Recarga con ojos de araña."
 max-uses: 80
 break-on-empty: false
@@ -21,3 +22,5 @@ activators:
       - "@target EFFECT: POISON 80 1"
       - "@target PARTICLE: DUST 10 0.3 0 #6abf3d 1"
       - "SOUND: entity.spider.ambient 0.6 1.5"
+drops:
+  entities: { CAVE_SPIDER: 1.5, SPIDER: 0.5 }

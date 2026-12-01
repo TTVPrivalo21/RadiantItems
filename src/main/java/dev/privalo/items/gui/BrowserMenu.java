@@ -21,15 +21,26 @@ public final class BrowserMenu extends Menu {
     private static final int PAGE = 45;
 
     private final String folder;
+    /** Search text (null = normal folder browsing). */
+    private final String query;
     private int page;
 
     public BrowserMenu(RadiantItems plugin, Player viewer, String folder) {
+        this(plugin, viewer, folder, null);
+    }
+
+    /** Search mode: every item (all folders) whose id, name, lore or folder contains {@code query}. */
+    public BrowserMenu(RadiantItems plugin, Player viewer, String folder, String query) {
         super(plugin, viewer);
         this.folder = folder == null ? "" : folder;
+        this.query = query == null || query.isBlank() ? null : query.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     @Override
     protected String title() {
+        if (query != null) {
+            return "<dark_gray>Búsqueda · <#F97316>" + escape(query);
+        }
         return "<dark_gray>Ítems · <#F97316>" + (folder.isEmpty() ? "todas las carpetas" : folder);
     }
 
@@ -40,6 +51,9 @@ public final class BrowserMenu extends Menu {
 
     /** Direct sub-folders of {@code parent} ("" = top level). */
     private List<String> childFolders() {
+        if (query != null) {
+            return new ArrayList<>();
+        }
         List<String> out = new ArrayList<>();
         for (String category : plugin.items().categories()) {
             String parent = category.contains("/") ? category.substring(0, category.lastIndexOf('/')) : "";
@@ -51,6 +65,15 @@ public final class BrowserMenu extends Menu {
     }
 
     private List<CustomItem> itemsHere() {
+        if (query != null) {
+            List<CustomItem> found = new ArrayList<>();
+            for (CustomItem def : plugin.items().all()) {
+                if (matches(def)) {
+                    found.add(def);
+                }
+            }
+            return found;
+        }
         List<CustomItem> out = new ArrayList<>();
         for (CustomItem def : plugin.items().all()) {
             if (def.category.equals(folder)) {
@@ -58,6 +81,15 @@ public final class BrowserMenu extends Menu {
             }
         }
         return out;
+    }
+
+    private boolean matches(CustomItem def) {
+        StringBuilder haystack = new StringBuilder(def.id).append(' ').append(def.category).append(' ')
+                .append(dev.privalo.items.util.Text.plain(def.displayName()));
+        for (String line : def.lore) {
+            haystack.append(' ').append(dev.privalo.items.util.Text.plain(line));
+        }
+        return haystack.toString().toLowerCase(java.util.Locale.ROOT).contains(query);
     }
 
     @Override
@@ -134,6 +166,17 @@ public final class BrowserMenu extends Menu {
                 redraw();
             });
         }
+        button(47, icon(Material.COMPASS, "<#FB923C>Buscar / filtrar",
+                query == null ? "<gray>Busca por id, nombre, lore o carpeta" : "<gray>Filtro actual: <white>" + escape(query),
+                "", "<gray>Clic: <white>escribir búsqueda</white>", query == null ? "" : "<gray>Clic derecho: <white>quitar filtro</white>"), e -> {
+            if (e.isRightClick() && query != null) {
+                new BrowserMenu(plugin, viewer, folder).open();
+                return;
+            }
+            viewer.closeInventory();
+            plugin.chat().request(viewer, "Texto a buscar (id, nombre, lore o carpeta):",
+                    text -> new BrowserMenu(plugin, viewer, folder, text).open(), this::open);
+        });
         button(53, icon(Material.BARRIER, "<red>Cerrar"), e -> viewer.closeInventory());
     }
 }

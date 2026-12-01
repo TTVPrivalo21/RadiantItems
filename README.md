@@ -56,7 +56,9 @@ con SHA-1 determinista y asigna `item_model` a los ítems con `texture:`. Al act
 | `/ri give <jugador> <item> [cantidad]` | `radiantitems.command.give` | Da ítems |
 | `/ri givefolder <jugador> <carpeta> [cantidad]` | `radiantitems.command.givefolder` | Da todos los ítems de una carpeta (y sus subcarpetas) |
 | `/ri drop <id> <mundo> <x> <y> <z> [cantidad]` | `radiantitems.command.drop` | Suelta el ítem en el suelo (admite `~` relativo; funciona desde consola) |
-| `/ri show [carpeta]` · `/ri browser` | `radiantitems.command.show` | Navegador GUI por carpetas: clic = 1, shift = pila (requiere `give`), clic derecho = editar |
+| `/ri show [carpeta]` · `/ri browser` | `radiantitems.command.show` | Navegador GUI por carpetas con búsqueda: clic = 1, shift = pila (requiere `give`), clic derecho = editar |
+| `/ri recipes [id]` | `radiantitems.command.recipes` (todos) | Libro de recetas: ítems fabricables, patrón 3x3 u horno y drops naturales |
+| `/ri import <id> [carpeta]` | `radiantitems.command.import` | Crea `items/<carpeta>/<id>.yml` a partir del ítem de tu mano (por defecto `imported/`) |
 | `/ri create <id> [carpeta]` | `radiantitems.command.create` | Crea en `items/<carpeta>/` y abre el editor |
 | `/ri edit [id]` | `radiantitems.command.edit` | Editor GUI (sin id: el de tu mano) |
 | `/ri list [carpeta]` | `radiantitems.command.list` | Lista agrupada por carpeta, filtrable |
@@ -170,6 +172,90 @@ Selector opcional: `@self`, `@target`, `@nearby:R`, `@block`, `@online`. Los nú
 | `fun/` (13) | cañón de TNT, lanzador de fuegos, varita lanzaovejas, lanzagallinas, ametralladora de nieve, pelota saltarina, martillo celeste, trompeta de fiesta, lanzaconfeti, varita de chispazos, varita de burbujas, bola de disco, cerdo cohete |
 | `magic_and_utility/` (12) | amuletos del viento/fuerza/búho, báculo de tormentas, imán de ítems, mesa portátil, bolsa del End, yunque de bolsillo, detector de minerales, radar de entidades, reloj del cielo, sello del alma |
 
+## Recetas y libro de recetas
+
+Cada ítem puede declarar recetas en `recipes:`. Los ingredientes son materiales vanilla o
+**otros ítems custom** (`ri:<id>`):
+
+```yaml
+recipes:
+  forge:
+    type: shaped                 # shaped | shapeless | furnace | blasting | smoking
+    shape: ["TTT", " P ", " B "]
+    ingredients: { T: TNT, P: DIAMOND_PICKAXE, B: BLAZE_ROD }
+    amount: 1
+    permission: ""               # opcional: permiso para fabricarla
+  upgrade:
+    type: shapeless
+    ingredients: ["ri:common_crate_key", "ri:common_crate_key", DIAMOND]
+  infuse:
+    type: furnace
+    input: GOLDEN_APPLE
+    experience: 2.0
+    cook-time: 400               # ticks
+```
+
+- Las recetas son recetas reales de Bukkit (mesa, horno, alto horno, ahumador) y se desbloquean en el libro
+  vanilla al entrar (`recipes.discover-on-join`).
+- Un ingrediente `ri:id` solo acepta **ese** ítem custom: ni el material vanilla ni otro ítem custom del
+  mismo material sirven. Los ingredientes vanilla tampoco aceptan ítems custom.
+- El resultado se crea nuevo en cada fabricación, con su propio UUID, usos y variables.
+- Los crafters de 1.21 ignoran estas recetas, porque no pueden verificar ingredientes custom.
+- `/ri recipes` abre un libro con los ítems fabricables y sus drops. Clic en uno → patrón 3x3 (o entrada
+  del horno), flecha y resultado. Los ítems de muestra son copias sin identidad y no se pueden sacar.
+
+## Drops naturales
+
+```yaml
+drops:
+  entities: { WITHER_SKELETON: 2.5 }   # % por muerte causada por un jugador
+  blocks: { DIAMOND_ORE: 0.4 }         # % al romper el bloque (nunca en creativo)
+  fishing: 1.0                         # % de que lo pescado sea este ítem
+  amount: "1-2"
+  looting: true                        # Botín / Fortuna / Suerte marina aumentan la probabilidad
+  bonus-per-level: 0.5                 # +50 % por nivel de encantamiento
+  player-kill-only: true
+  message: "<#F97316>¡Has encontrado %item%!"
+```
+
+Las entidades lanzadas con `LAUNCH_ENTITY` nunca sueltan drops.
+
+## Sets de equipo y barras de progreso
+
+```yaml
+set: amber_regalia              # en cada pieza
+set-bonuses:                    # en una de las piezas (o repartido entre varias)
+  2: ["EFFECT: SPEED 60 0 hide"]
+  4: ["EFFECT: FIRE_RESISTANCE 60 0 hide", "PARTICLE_CIRCLE: DUST 0.8 12 #F97316"]
+```
+
+- Cuentan las piezas distintas del set que llevas puestas (armadura) o en las manos.
+- Se aplican todos los niveles cuyo número sea menor o igual a las piezas equipadas, cada `sets.interval-ticks`.
+- Al ganar o perder la bonificación se avisa con `messages.set-bonus` / `set-bonus-lost`.
+
+Placeholders de lore:
+
+| Placeholder | Resultado |
+|---|---|
+| `%uses_bar%` | barra de usos restantes |
+| `%bar_<variable>_<máximo>%` | barra de una variable PDC (ej. `%bar_kills_25%`) |
+| `%set%` | nombre del set |
+| `%set_pieces%` / `%set_size%` | piezas equipadas / total de piezas del set |
+
+La barra se configura con `format.bar-length`, `bar-filled` y `bar-empty`.
+
+Al cambiar un YAML (`/ri reload`, recarga automática o editor), las copias existentes se reconstruyen
+(nombre, lore, atributos, encantamientos…) conservando su UUID, usos, variables (`kills`, `level`…),
+dueño soulbound y durabilidad.
+
+## Importar desde la mano y búsqueda
+
+- `/ri import <id> [carpeta]` convierte el ítem que sostienes en `items/<carpeta>/<id>.yml`. Se guardan
+  material, nombre y lore (MiniMessage), brillo, encantamientos, flags, irrompible, atributos, color de
+  cuero o poción, textura base64 de cabezas, custom-model-data, item-model y tamaño de pila.
+  Si sostienes un ítem de RadiantItems, se copia su definición completa, con activadores, recetas y drops.
+- En `/ri show` la brújula permite **buscar** por id, nombre, lore o carpeta; clic derecho quita el filtro.
+
 ## Editor visual
 
 `/ri edit <id>`: material (clic con un ítem en el cursor), nombre, lore, brillo, color, cabeza base64,
@@ -221,7 +307,7 @@ en la paleta `#FB923C` / `#F97316`.
 
 ## Control de versión
 
-La versión vive solo en `pom.xml` (`1.1.0`); `plugin.yml` la recibe con `${project.version}` y
+La versión vive solo en `pom.xml` (`1.2.0`); `plugin.yml` la recibe con `${project.version}` y
 `build-local.sh` la lee dinámicamente para generar `target/RadiantItems-<versión>.jar` (borra los jars de
 otras versiones; `VERSION=x.y.z ./build-local.sh` la sobrescribe).
 
@@ -230,13 +316,23 @@ imprime en consola un aviso del tipo:
 
 ```
 ============================================================
- RadiantItems ACTUALIZACIÓN detectada: 1.0.0 -> 1.1.0
+ RadiantItems ACTUALIZACIÓN detectada: 1.1.0 -> 1.2.0
  Revisa el README (novedades). Las claves nuevas de config.yml
  usan su valor por defecto hasta que las añadas a tu config.yml.
 ============================================================
 ```
 
 (o `DOWNGRADE` si la versión baja) y solo después reescribe `.last-version`.
+
+### Novedades 1.2.0
+
+- Recetas `shaped` / `shapeless` / `furnace` / `blasting` / `smoking` con ingredientes `ri:id`, y libro `/ri recipes`.
+- Drops naturales de mobs, bloques y pesca, con Botín / Fortuna / Suerte marina.
+- Sets de equipo con bonificaciones por piezas, y placeholders `%uses_bar%`, `%bar_<var>_<max>%`, `%set_pieces%`.
+- `/ri import <id> [carpeta]` y búsqueda en `/ri show`.
+- Catálogo: 11 recetas, 7 ítems con drops y el set *Regalía Ámbar* (corona, peto, pantalones y botas de `cosmetics/`).
+- `config.yml`: secciones `recipes:` y `sets:`, `format.bar-*` y mensajes `no-recipe`, `import-empty-hand`,
+  `imported`, `set-bonus`, `set-bonus-lost`, `fishing-catch`. Si conservas un config antiguo se usan los valores del jar.
 
 ### Novedades 1.1.0
 
@@ -256,4 +352,5 @@ imprime en consola un aviso del tipo:
 
 `validate-yaml.sh` carga todos los YAML, comprueba IDs únicos (= nombre de archivo), claves
 desconocidas, materiales, `ri:id`, partículas, efectos, proyectiles, entidades, fuegos artificiales,
-sub-acciones de `LOOT`, mensajes de `config.yml`, el round-trip del editor y que el pack sea determinista.
+recetas (estructura, ingredientes `ri:id`, recetas duplicadas), `drops:` (entidades, bloques,
+probabilidades, cantidad), sets (al menos 2 piezas, niveles posibles, acciones válidas), sub-acciones de `LOOT`, mensajes de `config.yml`, el round-trip del editor y que el pack sea determinista.

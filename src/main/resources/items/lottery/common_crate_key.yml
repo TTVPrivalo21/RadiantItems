@@ -17,3 +17,11 @@ activators:
       - "LOOT: 60=GIVE_ITEM: IRON_INGOT 8 && MESSAGE: <white>Caja común: <#FB923C>8 hierro ;; 30=GIVE_ITEM: GOLD_INGOT 6 && MESSAGE: <white>Caja común: <#FB923C>6 oro ;; 10=GIVE_ITEM: DIAMOND 2 && MESSAGE: <white>Caja común: <#F97316>¡2 diamantes!"
       - "@block PARTICLE: FIREWORK 25 0.4 0.1"
       - "SOUND: block.chest.open 1 1.2"
+recipes:
+  craft:
+    type: shaped
+    shape: [" G ", "GTG", " G "]
+    ingredients: { G: GOLD_NUGGET, T: TRIPWIRE_HOOK }
+drops:
+  entities: { ZOMBIE: 0.5, SKELETON: 0.5, CREEPER: 0.5 }
+  message: "<#F97316>🗝 ¡Una llave de caja común!"

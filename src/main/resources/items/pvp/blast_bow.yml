@@ -6,6 +6,7 @@ lore:
   - "<white>Las flechas estallan al impactar"
   - "<white>(sin romper bloques)."
   - "<white>Cargas: <#F97316>%uses%</#F97316>/%max_uses%"
+  - "%uses_bar%"
   - "<dark_gray>Recarga con pólvora."
 max-uses: 30
 break-on-empty: false

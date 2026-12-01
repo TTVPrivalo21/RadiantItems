@@ -5,6 +5,7 @@ name: "<gradient:#FB923C:#F97316><b>Pantalones Ámbar</b></gradient>"
 color: "#F97316"
 lore:
   - "<white>Equipados: chispas al moverte corriendo."
+  - "<#FB923C>Set Regalía Ámbar <white>%set_pieces%/%set_size%</white> <dark_gray>(2: Velocidad · 3: Resistencia · 4: Fuego)"
 flags: [HIDE_DYE]
 activators:
   sparks:
@@ -15,3 +16,4 @@ activators:
       - "SPRINTING"
     actions:
       - "PARTICLE: ELECTRIC_SPARK 4 0.3 0.02"
+set: amber_regalia

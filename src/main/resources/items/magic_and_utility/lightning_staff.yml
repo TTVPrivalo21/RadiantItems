@@ -6,6 +6,7 @@ lore:
   - "<#FB923C>Clic derecho</#FB923C> <dark_gray>»</dark_gray> <white>rayo donde miras"
   - "<#FB923C>Shift + clic derecho</#FB923C> <dark_gray>»</dark_gray> <white>meteoro (2 cargas)"
   - "<white>Cargas: <#F97316>%uses%</#F97316>/%max_uses%"
+  - "%uses_bar%"
   - "<white>Recarga: %cooldown%"
   - "<dark_gray>Recárgalo con fragmentos de amatista."
 texture: lightning_staff
