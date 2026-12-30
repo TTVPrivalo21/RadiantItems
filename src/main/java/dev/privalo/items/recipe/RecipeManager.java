@@ -5,6 +5,7 @@ import dev.privalo.items.item.CustomItem;
 import dev.privalo.items.item.ItemData;
 import dev.privalo.items.item.ItemFactory;
 import dev.privalo.items.item.RecipeDef;
+import io.papermc.paper.event.server.ServerResourcesReloadedEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.Material;
@@ -84,9 +85,17 @@ public final class RecipeManager implements Listener {
         registered = Collections.emptyMap();
     }
 
-    /** Removes the previous recipes and registers the current ones. Returns how many were registered. */
+    /**
+     * Removes the previous recipes and registers the current ones. Returns how many were registered.
+     * <p>
+     * Every key is removed right before being added again: a recipe left behind by a previous instance (crash,
+     * plugin reloaders) would otherwise make {@code addRecipe} fail and stay registered with its old result and
+     * without our ingredient checks. Keys that no longer exist are taken out of the recipe book of online players
+     * so they are not saved as stale entries.
+     */
     public int reload() {
-        for (NamespacedKey key : registered.keySet()) {
+        Map<NamespacedKey, Entry> previous = registered;
+        for (NamespacedKey key : previous.keySet()) {
             Bukkit.removeRecipe(key, false);
         }
         Map<NamespacedKey, Entry> next = new LinkedHashMap<>();
@@ -99,6 +108,7 @@ public final class RecipeManager implements Listener {
                         continue;
                     }
                     try {
+                        Bukkit.removeRecipe(key, false);
                         if (Bukkit.addRecipe(built, false)) {
                             next.put(key, new Entry(key, def.id, recipe));
                         } else {
@@ -111,6 +121,17 @@ public final class RecipeManager implements Listener {
             }
         }
         registered = next;
+        List<NamespacedKey> retired = new ArrayList<>();
+        for (NamespacedKey key : previous.keySet()) {
+            if (!next.containsKey(key)) {
+                retired.add(key);
+            }
+        }
+        if (!retired.isEmpty()) {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                player.undiscoverRecipes(retired);
+            }
+        }
         Bukkit.updateRecipes();
         if (plugin.getConfig().getBoolean("recipes.discover-on-join", true)) {
             Bukkit.getOnlinePlayers().forEach(this::discover);
@@ -264,10 +285,13 @@ public final class RecipeManager implements Listener {
 
     // ───────────────────────── recipe book ─────────────────────────
 
-    /** Unlocks our recipes in the vanilla recipe book (respecting per-recipe permissions). */
+    /** Unlocks our recipes in the vanilla recipe book (respecting per-recipe permissions); only missing ones are sent. */
     public void discover(Player player) {
         List<NamespacedKey> keys = new ArrayList<>();
         for (Entry e : registered.values()) {
+            if (player.hasDiscoveredRecipe(e.key())) {
+                continue;
+            }
             if (e.recipe().permission == null || player.hasPermission(e.recipe().permission)) {
                 keys.add(e.key());
             }
@@ -275,6 +299,28 @@ public final class RecipeManager implements Listener {
         if (!keys.isEmpty()) {
             player.discoverRecipes(keys);
         }
+    }
+
+    /**
+     * Datapack reloads ({@code /minecraft:reload}, {@code /datapack}, or plugins calling {@code Bukkit.reloadData()},
+     * such as RadiantUI when it installs its quick-menu datapack) rebuild the server's recipe manager and drop
+     * every plugin recipe. Without re-registering them, crafting stops working and every player who joins
+     * afterwards gets "Tried to load unrecognized recipe: radiantitems:... removed now" in the console.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onResourcesReloaded(ServerResourcesReloadedEvent event) {
+        int missing = 0;
+        for (NamespacedKey key : registered.keySet()) {
+            if (Bukkit.getRecipe(key) == null) {
+                missing++;
+            }
+        }
+        if (missing == 0) {
+            return;
+        }
+        int count = reload();
+        plugin.getLogger().info("Datos del servidor recargados (" + event.getCause() + "): " + missing
+                + " recetas de RadiantItems habían desaparecido; " + count + " registradas de nuevo.");
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

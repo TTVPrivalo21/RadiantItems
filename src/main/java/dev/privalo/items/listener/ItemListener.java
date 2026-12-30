@@ -33,20 +33,19 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /** Restrictions (craft/smelt/anvil/drop), keep-on-death, recharge, safe explosions and no-fall windows. */
 public final class ItemListener implements Listener {
 
     private final RadiantItems plugin;
-    private final Map<UUID, List<ItemStack>> keptOnDeath = new HashMap<>();
+    private final KeptItems kept;
 
-    public ItemListener(RadiantItems plugin) {
+    public ItemListener(RadiantItems plugin, KeptItems kept) {
         this.plugin = plugin;
+        this.kept = kept;
     }
 
     private CustomItem def(ItemStack stack) {
@@ -261,18 +260,26 @@ public final class ItemListener implements Listener {
         if (event.getKeepInventory()) {
             return;
         }
-        List<ItemStack> kept = new ArrayList<>();
+        List<ItemStack> saved = new ArrayList<>();
         Iterator<ItemStack> it = event.getDrops().iterator();
         while (it.hasNext()) {
             ItemStack stack = it.next();
             CustomItem def = def(stack);
             if (def != null && (def.keepOnDeath || def.soulbound)) {
-                kept.add(stack);
+                saved.add(stack);
                 it.remove();
             }
         }
-        if (!kept.isEmpty()) {
-            keptOnDeath.computeIfAbsent(event.getEntity().getUniqueId(), k -> new ArrayList<>()).addAll(kept);
+        if (!saved.isEmpty()) {
+            Player player = event.getEntity();
+            kept.add(player.getUniqueId(), saved);
+            // once the death took the inventory away: both files must tell the same story after a crash
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (player.isOnline()) {
+                    player.saveData();
+                }
+                kept.save();
+            });
         }
     }
 
@@ -282,17 +289,22 @@ public final class ItemListener implements Listener {
     }
 
     private void returnKept(Player player) {
-        List<ItemStack> kept = keptOnDeath.remove(player.getUniqueId());
-        if (kept == null || kept.isEmpty()) {
+        if (!kept.has(player.getUniqueId())) {
             return;
         }
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!player.isOnline()) {
-                keptOnDeath.computeIfAbsent(player.getUniqueId(), k -> new ArrayList<>()).addAll(kept);
+            // still on the death screen (they left without respawning): given when they respawn
+            if (!player.isOnline() || player.isDead()) {
                 return;
             }
-            player.getInventory().addItem(kept.toArray(new ItemStack[0]))
+            List<ItemStack> items = kept.take(player.getUniqueId());
+            if (items.isEmpty()) {
+                return;
+            }
+            player.getInventory().addItem(items.toArray(new ItemStack[0]))
                     .values().forEach(s -> player.getWorld().dropItemNaturally(player.getLocation(), s));
+            player.saveData();
+            kept.save();
         });
     }
 

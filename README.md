@@ -201,6 +201,9 @@ recipes:
   mismo material sirven. Los ingredientes vanilla tampoco aceptan ítems custom.
 - El resultado se crea nuevo en cada fabricación, con su propio UUID, usos y variables.
 - Los crafters de 1.21 ignoran estas recetas, porque no pueden verificar ingredientes custom.
+- Si los datapacks se recargan (`/minecraft:reload`, `/datapack` o un plugin que llama a `Bukkit.reloadData()`,
+  como RadiantUI al instalar su menú rápido), el servidor borra las recetas de los plugins. RadiantItems lo
+  detecta (`ServerResourcesReloadedEvent`) y las vuelve a registrar al momento.
 - `/ri recipes` abre un libro con los ítems fabricables y sus drops. Clic en uno → patrón 3x3 (o entrada
   del horno), flecha y resultado. Los ítems de muestra son copias sin identidad y no se pueden sacar.
 
@@ -307,7 +310,7 @@ en la paleta `#FB923C` / `#F97316`.
 
 ## Control de versión
 
-La versión vive solo en `pom.xml` (`1.2.0`); `plugin.yml` la recibe con `${project.version}` y
+La versión vive solo en `pom.xml` (`1.2.2`); `plugin.yml` la recibe con `${project.version}` y
 `build-local.sh` la lee dinámicamente para generar `target/RadiantItems-<versión>.jar` (borra los jars de
 otras versiones; `VERSION=x.y.z ./build-local.sh` la sobrescribe).
 
@@ -316,13 +319,29 @@ imprime en consola un aviso del tipo:
 
 ```
 ============================================================
- RadiantItems ACTUALIZACIÓN detectada: 1.1.0 -> 1.2.0
+ RadiantItems ACTUALIZACIÓN detectada: 1.2.1 -> 1.2.2
  Revisa el README (novedades). Las claves nuevas de config.yml
  usan su valor por defecto hasta que las añadas a tu config.yml.
 ============================================================
 ```
 
 (o `DOWNGRADE` si la versión baja) y solo después reescribe `.last-version`.
+
+### Novedades 1.2.2
+
+- Los ítems con `keep-on-death` que esperan a que su dueño reaparezca se guardan en `data/kept-items.yml`: ya no se
+  pierden si el servidor se cae o se reinicia, ni si el jugador sale estando muerto.
+
+### Novedades 1.2.1
+
+- Corregido `Tried to load unrecognized recipe: ResourceKey[minecraft:recipe / radiantitems:...] removed now`
+  al entrar un jugador. Una recarga de datapacks (por ejemplo `Bukkit.reloadData()` de RadiantUI al instalar o
+  actualizar su datapack, o `/minecraft:reload`) borraba las recetas de RadiantItems hasta el siguiente reinicio.
+  Ahora se vuelven a registrar en `ServerResourcesReloadedEvent`.
+- Cada clave de receta se elimina justo antes de registrarse, así que una receta huérfana de una instancia
+  anterior ya no puede bloquear el registro ni saltarse la verificación de ingredientes custom.
+- Las recetas que desaparecen en `/ri reload` se quitan del libro de los jugadores conectados, y al entrar solo
+  se envían las recetas que al jugador le faltan.
 
 ### Novedades 1.2.0
 

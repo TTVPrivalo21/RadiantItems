@@ -60,6 +60,8 @@ public final class RadiantItems extends JavaPlugin {
     private BukkitTask watcher;
     private final java.util.Map<java.util.UUID, Long> pickupNotices = new java.util.HashMap<>();
 
+    private dev.privalo.items.listener.KeptItems kept;
+
     @Override
     public void onEnable() {
         checkVersion();
@@ -87,7 +89,8 @@ public final class RadiantItems extends JavaPlugin {
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(triggers, this);
-        pm.registerEvents(new ItemListener(this), this);
+        kept = new dev.privalo.items.listener.KeptItems(this);
+        pm.registerEvents(new ItemListener(this, kept), this);
         pm.registerEvents(new MenuListener(), this);
         pm.registerEvents(chat, this);
         pm.registerEvents(pack, this);
@@ -118,6 +121,9 @@ public final class RadiantItems extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (kept != null) {
+            kept.save();
+        }
         if (sets != null) {
             sets.stop();
         }
